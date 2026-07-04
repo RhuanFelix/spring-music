@@ -109,3 +109,152 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: var(--accent);
+  color: white;
+}
+
+.header nav {
+  display: flex;
+  gap: 16px;
+}
+
+.header a {
+  color: white;
+  text-decoration: none;
+}
+
+.header .btn-cadastrar {
+  background: white;
+  color: var(--accent);
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-weight: bold;
+}
+
+.main {
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.buttons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.btn {
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.btn-ranking {
+  background: white;
+  color: var(--accent);
+}
+
+.btn-participar {
+  background: var(--accent);
+  color: white;
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  margin-top: 30px;
+}
+
+.stats .number {
+  display: block;
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--accent);
+}
+
+.footer {
+  margin-top: auto;
+  padding: 20px;
+  background: var(--accent);
+  color: white;
+}
+
+.form-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.form-header .icon {
+  font-size: 32px;
+  color: var(--accent);
+  display: block;
+  margin-bottom: 8px;
+}
+
+.form-header h2 {
+  margin: 0;
+  color: var(--text-h);
+}
+
+.form-header p {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.account-type {
+  margin: 16px 0;
+  text-align: left;
+}
+
+.account-type p {
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.account-type label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.form-footer {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.form-footer a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.demo-accounts {
+  margin-top: 20px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.demo-accounts h3 {
+  margin-bottom: 8px;
+  font-weight: bold;
+  color: var(--text-h);
+}
+
+.demo-accounts ul {
+  list-style: none;
+  padding: 0;
+}
+
+.demo-accounts li {
+  margin-bottom: 6px;
+}
