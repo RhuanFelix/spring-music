@@ -1,149 +1,138 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Form, Button, Alert, Container, Row, Col } from "react-bootstrap";
 
 function Cadastro() {
-  // 1. Estados para cada um dos campos do formulário
-  const [nome, setNome] = useState('');
-  const [cpf, setCpf] = useState('');
-  const [email, setEmail] = useState('');
-  const [senha, setSenha] = useState('');
-  const [tipoConta, setTipoConta] = useState(''); // Para guardar 'espectador' ou 'artista'
+  const [nome, setNome] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [tipoConta, setTipoConta] = useState("");
+  const [erro, setErro] = useState("");
 
-  // 2. Estado para feedback visual de erro ou sucesso
-  const [erro, setErro] = useState('');
-
-  // 3. Hook para redirecionar após o cadastro
   const navigate = useNavigate();
 
-  // 4. Função que gerencia o envio do cadastro
   const handleCadastro = (e) => {
-    e.preventDefault(); // Impede o recarregamento da página
+    e.preventDefault();
 
-    // --- VALIDAÇÃO BÁSICA ---
     if (!nome.trim() || !cpf.trim() || !email.trim() || !senha.trim()) {
-      setErro('Por favor, preencha todos os campos obrigatórios.');
+      setErro("Por favor, preencha todos os campos obrigatórios.");
       return;
     }
-
     if (senha.length < 6) {
-      setErro('A senha deve conter pelo menos 6 caracteres.');
+      setErro("A senha deve conter pelo menos 6 caracteres.");
       return;
     }
-
     if (!tipoConta) {
-      setErro('Por favor, selecione o tipo de conta (Espectador ou Artista).');
+      setErro("Por favor, selecione o tipo de conta.");
       return;
     }
 
-    // --- SUCESSO SIMULADO ---
-    setErro(''); // Limpa os erros se passar em tudo
-    alert('Conta criada com sucesso! Redirecionando para o login...');
-    
-    // Após cadastrar, mandamos o usuário para a tela de login
-    navigate('/login');
+    setErro("");
+    alert("Conta criada com sucesso! Redirecionando para o login...");
+    navigate("/login");
   };
 
   return (
-    <div className="form-container">
-      <div className="form-header">
-        <span className="icon">🎵</span>
-        <h2>Criar conta</h2>
-        <p>Junte-se ao Spring Music</p>
-      </div>
+    <Container>
+      <Row className="justify-content-center">
+        <Col xs={12} md={6} lg={5}>
+          <div className="form-container">
+            <div className="form-header text-center mb-4">
+              <span className="icon" style={{ fontSize: "30px", color: "#6a0dad" }}>
+                🎵
+              </span>
+              <h2>Criar conta</h2>
+              <p>Junte-se ao Spring Music</p>
+            </div>
 
-      {/* FEEDBACK VISUAL: Alerta de erro caso falte algo */}
-      {erro && (
-        <div style={{
-          backgroundColor: '#ffdddd',
-          color: '#d8000c',
-          padding: '10px',
-          borderRadius: '4px',
-          marginBottom: '15px',
-          textAlign: 'center',
-          fontSize: '14px',
-          fontWeight: 'bold',
-          border: '1px solid #d8000c'
-        }}>
-          {erro}
-        </div>
-      )}
+            {erro && (
+              <Alert variant="danger" className="text-center">
+                {erro}
+              </Alert>
+            )}
 
-      {/* Vinculamos a função handleCadastro ao formulário */}
-      <form className="form" onSubmit={handleCadastro}>
-        <label>
-          Nome completo
-          <input 
-            type="text" 
-            placeholder="Seu nome completo" 
-            value={nome}
-            onChange={(e) => setNome(e.target.value)}
-          />
-        </label>
+            <Form onSubmit={handleCadastro}>
+              <Form.Group className="mb-3">
+                <Form.Label>Nome completo</Form.Label>
+                <Form.Control
+                  type="text"
+                  placeholder="Seu nome completo"
+                  value={nome}
+                  onChange={(e) => setNome(e.target.value)}
+                />
+              </Form.Group>
 
-        <label>
-          CPF
-          <input 
-            type="text" 
-            placeholder="000.000.000-00" 
-            value={cpf}
-            onChange={(e) => setCpf(e.target.value)}
-          />
-        </label>
+              <Form.Group className="mb-3">
+                <Form.Label>CPF</Form.Label>
+                <Form.Control
+                  type="text"
+                  placeholder="000.000.000-00"
+                  value={cpf}
+                  onChange={(e) => setCpf(e.target.value)}
+                />
+              </Form.Group>
 
-        <label>
-          Email
-          <input 
-            type="email" 
-            placeholder="seu@email.com" 
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
+              <Form.Group className="mb-3">
+                <Form.Label>Email</Form.Label>
+                <Form.Control
+                  type="email"
+                  placeholder="seu@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </Form.Group>
 
-        <label>
-          Senha
-          <input 
-            type="password" 
-            placeholder="Mínimo 6 caracteres" 
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-          />
-        </label>
+              <Form.Group className="mb-3">
+                <Form.Label>Senha</Form.Label>
+                <Form.Control
+                  type="password"
+                  placeholder="Mínimo 6 caracteres"
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                />
+              </Form.Group>
 
-        {/* Capturando o valor dos Radio Buttons */}
-        <div className="account-type">
-          <p>Tipo de conta</p>
-          <label>
-            <input 
-              type="radio" 
-              name="tipo" 
-              value="espectador" 
-              checked={tipoConta === 'espectador'}
-              onChange={(e) => setTipoConta(e.target.value)}
-            />
-            Espectador – Quero votar nos artistas
-          </label>
-          <label>
-            <input 
-              type="radio" 
-              name="tipo" 
-              value="artista" 
-              checked={tipoConta === 'artista'}
-              onChange={(e) => setTipoConta(e.target.value)}
-            />
-            Artista – Quero me apresentar
-          </label>
-        </div>
+              {/* Dropdown para selecionar tipo de conta */}
+              <Form.Group className="mb-3 text-center">
+                <Form.Label className="fw-bold">Tipo de conta</Form.Label>
+                <Form.Select
+                  value={tipoConta}
+                  onChange={(e) => setTipoConta(e.target.value)}
+                  className="w-75 mx-auto"
+                >
+                  <option value="">Selecione...</option>
+                  <option value="espectador">Espectador – Quero votar nos artistas</option>
+                  <option value="artista">Artista – Quero me apresentar</option>
+                </Form.Select>
+              </Form.Group>
 
-        <button type="submit" className="btn-form">
-          Criar conta
-        </button>
-      </form>
+              <Button
+                type="submit"
+                className="w-100"
+                style={{ backgroundColor: "#6a0dad", border: "none" }}
+              >
+                Criar conta
+              </Button>
+            </Form>
 
-      <p className="form-footer">
-        Já tem conta? <Link to="/login">Entrar</Link>
-      </p>
-    </div>
+            <div className="text-center mt-3">
+              <Button
+                as={Link}
+                to="/"
+                style={{ backgroundColor: "#6a0dad", border: "none", width: "200px" }}
+              >
+                ← Voltar para Home
+              </Button>
+            </div>
+
+            <p className="form-footer text-center mt-3">
+              Já tem conta? <Link to="/login">Entrar</Link>
+            </p>
+          </div>
+        </Col>
+      </Row>
+    </Container>
   );
 }
 

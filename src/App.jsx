@@ -3,6 +3,10 @@ import Layout from './layout/Layout';
 import Main from './componentes/Main';
 import Cadastro from './views/Cadastro';
 import Login from './views/Login';
+import Ranking from './views/Raking';
+import Artista from './views/Artistapage';
+import Spectatorpage from './views/Spectatorpage';
+import Adminpage from './views/Adminpage';
 
 function App() {
   return (
@@ -19,6 +23,18 @@ function App() {
           
           {/* Rota do Login */}
           <Route path="login" element={<Login />} />
+
+          {/* Rota do Ranking */}
+          <Route path="ranking" element={<Ranking />} />
+
+          {/* Rota do Artista */}
+          <Route path="artista" element={<Artista />} />
+
+          {/* Rota do Spectator */}
+          <Route path="spectator" element={<Spectatorpage />} />
+
+           {/* Rota do Admin */}
+          <Route path="admin" element={<Adminpage />} />
           
         </Route>
       </Routes>

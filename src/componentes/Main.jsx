@@ -15,7 +15,7 @@ function Main() {
         <Link to="/ranking" className="btn btn-ranking">
           Ver Ranking
         </Link>
-        <Link to="/participar" className="btn btn-participar">
+        <Link to="/cadastro" className="btn btn-participar">
           Participar agora
         </Link>
       </div>

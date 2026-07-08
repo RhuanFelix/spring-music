@@ -2,21 +2,14 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 function Login() {
-  // 1. Estados para capturar o que o usuário digita
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
-  
-  // 2. Estado para guardar a mensagem de erro (Feedback Visual)
   const [erro, setErro] = useState('');
-
-  // 3. Hook para fazer o redirecionamento de tela
   const navigate = useNavigate();
 
-  // 4. Função que gerencia o envio do formulário
   const handleLogin = (e) => {
-    e.preventDefault(); // Evita que a página recarregue
+    e.preventDefault();
 
-    // --- VALIDAÇÃO BÁSICA ---
     if (!email.trim() || !senha.trim()) {
       setErro('Por favor, preencha todos os campos.');
       return;
@@ -27,12 +20,16 @@ function Login() {
       return;
     }
 
-    // --- SUCESSO ---
-    setErro(''); // Limpa qualquer erro anterior
-    
-    // Aqui no futuro entrará a requisição para o seu back-end em Spring.
-    // Por enquanto, simulamos o sucesso redirecionando para a página principal (Home)
-    navigate('/'); 
+    // --- DEMO USERS ---
+    if (email === "admin@springmusic.com" && senha === "admin123") {
+      navigate("/admin"); // Admin → pode ir para Home ou painel admin
+    } else if (email === "ana@email.com" && senha === "123456") {
+      navigate("/spectator"); // Espectador → vai para Spectatorpage
+    } else if (email === "carlos@email.com" && senha === "123456") {
+      navigate("/artista"); // Artista → vai para tela do artista
+    } else {
+      setErro("Email ou senha inválidos.");
+    }
   };
 
   return (
@@ -43,7 +40,6 @@ function Login() {
         <p>Entre na sua conta Spring Music</p>
       </div>
 
-      {/* FEEDBACK VISUAL: Se houver erro, exibe esta caixinha estilizada */}
       {erro && (
         <div style={{
           backgroundColor: '#ffdddd',
@@ -60,7 +56,6 @@ function Login() {
         </div>
       )}
 
-      {/* Vinculamos a função handleLogin ao evento onSubmit do formulário */}
       <form className="form" onSubmit={handleLogin}>
         <label>
           Email
@@ -68,7 +63,7 @@ function Login() {
             type="email" 
             placeholder="seu@email.com" 
             value={email}
-            onChange={(e) => setEmail(e.target.value)} // Atualiza o estado do email
+            onChange={(e) => setEmail(e.target.value)}
           />
         </label>
 
@@ -78,7 +73,7 @@ function Login() {
             type="password" 
             placeholder="••••••" 
             value={senha}
-            onChange={(e) => setSenha(e.target.value)} // Atualiza o estado da senha
+            onChange={(e) => setSenha(e.target.value)}
           />
         </label>
 
@@ -94,15 +89,9 @@ function Login() {
       <div className="demo-accounts">
         <h3>Contas de demonstração</h3>
         <ul>
-          <li>
-            <strong>Admin:</strong> admin@springmusic.com / admin123
-          </li>
-          <li>
-            <strong>Usuário:</strong> ana@email.com / 123456
-          </li>
-          <li>
-            <strong>Artista:</strong> carlos@email.com / 123456
-          </li>
+          <li><strong>Admin:</strong> admin@springmusic.com / admin123</li>
+          <li><strong>Espectador:</strong> ana@email.com / 123456</li>
+          <li><strong>Artista:</strong> carlos@email.com / 123456</li>
         </ul>
       </div>
     </div>
