@@ -11,7 +11,7 @@ function Main() {
     const carregarEventos = async () => {
       try {
         setCarregando(true);
-        const data = await apiFetch("/evento/abertos", { method: "GET" });
+        const data = await apiFetch("/evento", { method: "GET" });
         if (data) {
           setEventos(data);
         }

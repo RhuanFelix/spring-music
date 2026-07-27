@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { apiFetch } from "../services/api";
 
 function AdminPage() {
@@ -8,7 +8,10 @@ function AdminPage() {
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
 
-  // Estado dos campos do formulário para o EventoRequestDTO
+  // Estado para controle de edição
+  const [eventoEditando, setEventoEditando] = useState(null); // null = criação, objeto = edição
+
+  // Estado dos campos do formulário
   const [nome, setNome] = useState("");
   const [descricao, setDescricao] = useState("");
   const [estado, setEstado] = useState("SP");
@@ -22,7 +25,7 @@ function AdminPage() {
   const carregarEventos = async () => {
     try {
       setCarregando(true);
-      const data = await apiFetch("/evento/abertos", { method: "GET" });
+      const data = await apiFetch("/evento", { method: "GET" });
       if (data) {
         setEventos(data);
       }
@@ -37,7 +40,60 @@ function AdminPage() {
     carregarEventos();
   }, []);
 
-  const handleCriarEvento = async (e) => {
+  // Abrir modal para criar novo evento
+  const handleAbrirModalCriar = () => {
+    setEventoEditando(null);
+    // Limpar campos
+    setNome("");
+    setDescricao("");
+    setEstado("");
+    setCidade("");
+    setLogradouro("");
+    setBairro("");
+    setDataEvento("");
+    setPrazoVotacao("");
+    setErro("");
+    setMensagem("");
+    setShowModal(true);
+  };
+
+  // Abrir modal para editar evento existente
+  const handleAbrirModalEditar = async (uuid) => {
+    try {
+      setCarregando(true);
+      const evento = await apiFetch(`/evento/${uuid}`, { method: "GET" });
+      // Preencher os campos com os dados do evento
+      setEventoEditando(evento);
+      setNome(evento.nome);
+      setDescricao(evento.descricao);
+      setEstado(evento.estado);
+      setCidade(evento.cidade);
+      setLogradouro(evento.logradouro);
+      setBairro(evento.bairro);
+      // dataEvento vem como "2026-11-14T20:00:00", extrair apenas a data
+      const dataEventoStr = evento.dataEvento.split("T")[0];
+      setDataEvento(dataEventoStr);
+      // prazoVotacao é "2026-11-14"
+      setPrazoVotacao(evento.prazoVotacao);
+      setErro("");
+      setMensagem("");
+      setShowModal(true);
+    } catch (err) {
+      setErro("Erro ao carregar evento para edição: " + err.message);
+    } finally {
+      setCarregando(false);
+    }
+  };
+
+  // Fechar modal e limpar estados
+  const handleFecharModal = () => {
+    setShowModal(false);
+    setEventoEditando(null);
+    // Campos serão limpos no próximo abrir, mas podemos resetar aqui
+  };
+
+  // Submissão do formulário (criação ou edição)
+  const handleSubmitEvento = async (e) => {
     e.preventDefault();
     setMensagem("");
     setErro("");
@@ -59,31 +115,35 @@ function AdminPage() {
       bairro,
       dataEvento: dataEventoFormatada,
       prazoVotacao,
-      status: "ABERTO",
+      status: eventoEditando ? eventoEditando.status : "ABERTO", // mantém o status atual se editando
     };
 
     try {
-      await apiFetch("/evento", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
+      let response;
+      if (eventoEditando) {
+        // Edição: PUT /evento/{uuid}
+        response = await apiFetch(`/evento/${eventoEditando.uuid}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+        setMensagem("Evento atualizado com sucesso!");
+      } else {
+        // Criação: POST /evento
+        response = await apiFetch("/evento", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        setMensagem("Evento criado com sucesso!");
+      }
 
-      setMensagem("Evento criado com sucesso!");
       setShowModal(false);
-
-      // Limpar campos
-      setNome("");
-      setDescricao("");
-      setCidade("");
-      setLogradouro("");
-      setBairro("");
-      setDataEvento("");
-      setPrazoVotacao("");
-
+      // Limpar estados de edição
+      setEventoEditando(null);
       // Recarregar a lista atualizada
       carregarEventos();
     } catch (err) {
-      setErro("Erro ao criar evento: " + err.message);
+      console.error(err);
+      
     }
   };
 
@@ -102,7 +162,6 @@ function AdminPage() {
   return (
     <div style={{ backgroundColor: "#f8f7fc", minHeight: "100vh", padding: "40px 20px" }}>
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
-        
         {/* Topo do Painel */}
         <div
           style={{
@@ -124,7 +183,7 @@ function AdminPage() {
           </div>
 
           <button
-            onClick={() => setShowModal(true)}
+            onClick={handleAbrirModalCriar}
             style={{
               backgroundColor: "var(--purple-primary)",
               color: "#fff",
@@ -175,7 +234,7 @@ function AdminPage() {
           </div>
         )}
 
-        {/* 3 Cards de Estatísticas Resumidas */}
+        {/* Cards de Estatísticas Resumidas */}
         <div
           style={{
             display: "grid",
@@ -201,7 +260,7 @@ function AdminPage() {
           </div>
         </div>
 
-        {/* Lista de Eventos Vinda do Back-End */}
+        {/* Lista de Eventos */}
         {carregando ? (
           <p>Carregando eventos...</p>
         ) : eventos.length === 0 ? (
@@ -283,6 +342,21 @@ function AdminPage() {
                 {/* Botões de Ação */}
                 <div style={{ display: "flex", gap: "8px", flexShrink: 0 }}>
                   <button
+                    onClick={() => handleAbrirModalEditar(ev.uuid)}
+                    style={{
+                      backgroundColor: "#e0e7ff",
+                      color: "#4f46e5",
+                      border: "none",
+                      padding: "6px 14px",
+                      borderRadius: "8px",
+                      fontSize: "0.8rem",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                    }}
+                  >
+                    ✏️ Editar
+                  </button>
+                  <button
                     onClick={() => handleExcluir(ev.uuid)}
                     style={{
                       backgroundColor: "#fef2f2",
@@ -302,10 +376,9 @@ function AdminPage() {
             ))}
           </div>
         )}
-
       </div>
 
-      {/* MODAL POP-UP (NOVO EVENTO) */}
+      {/* MODAL (criação/edição) */}
       {showModal && (
         <div
           style={{
@@ -340,17 +413,17 @@ function AdminPage() {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
               <h2 style={{ fontSize: "1.3rem", fontWeight: "700", color: "#111", margin: 0 }}>
-                Novo Evento
+                {eventoEditando ? "Editar Evento" : "Novo Evento"}
               </h2>
               <button
-                onClick={() => setShowModal(false)}
+                onClick={handleFecharModal}
                 style={{ background: "none", border: "none", fontSize: "1.2rem", color: "#9ca3af", cursor: "pointer" }}
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCriarEvento} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+            <form onSubmit={handleSubmitEvento} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               <div>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "600", color: "#374151", marginBottom: "6px" }}>
                   Nome do evento
@@ -468,7 +541,7 @@ function AdminPage() {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginTop: "12px" }}>
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={handleFecharModal}
                   style={{ backgroundColor: "#f1f0f7", color: "#374151", border: "none", padding: "12px 0", borderRadius: "10px", fontWeight: "600", cursor: "pointer" }}
                 >
                   Cancelar
@@ -477,14 +550,13 @@ function AdminPage() {
                   type="submit"
                   style={{ backgroundColor: "var(--purple-primary)", color: "#fff", border: "none", padding: "12px 0", borderRadius: "10px", fontWeight: "600", cursor: "pointer" }}
                 >
-                  💾 Criar evento
+                  {eventoEditando ? "💾 Salvar alterações" : "💾 Criar evento"}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
-
     </div>
   );
 }

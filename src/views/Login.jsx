@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { apiFetch } from "../services/api";
+import { apiFetchSemToken } from "../services/api";
+import { jwtDecode } from "jwt-decode";
 
 function Login() {
   const [mostrarSenha, setMostrarSenha] = useState(false);
@@ -12,22 +13,6 @@ function Login() {
   const navigate = useNavigate();
 
   // Função para decodificar a role do token JWT
-  const parseJwtRole = (token) => {
-    try {
-      const base64Url = token.split(".")[1];
-      const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-      const jsonPayload = decodeURIComponent(
-        atob(base64)
-          .split("")
-          .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-          .join("")
-      );
-      const decoded = JSON.parse(jsonPayload);
-      return decoded.role || decoded.roles || decoded.authorities || "";
-    } catch {
-      return "";
-    }
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -35,7 +20,7 @@ function Login() {
     setCarregando(true);
 
     try {
-      const data = await apiFetch("/auth/login", {
+      const data = await apiFetchSemToken("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email: email.trim(), senha }),
       });
@@ -44,15 +29,17 @@ function Login() {
         localStorage.setItem("token", data.token);
 
         // Identifica para onde redirecionar com base na role contida no JWT
-        const userRole = parseJwtRole(data.token);
+        const userRole = jwtDecode(data.token);
 
-        if (userRole.includes("ADMIN")) {
+        if (userRole.role.includes("ADMIN")) {
           navigate("/admin");
-        } else if (userRole.includes("ARTISTA")) {
+        } else if (userRole.role.includes("ARTISTA")) {
           navigate("/artista");
         } else {
           navigate("/spectator");
         }
+        console.log(userRole);
+        
       }
     } catch (err) {
       setErro(err.message || "E-mail ou senha incorretos.");

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { apiFetch } from "../services/api";
+import { jwtDecode } from "jwt-decode";
 
 function ArtistPage() {
   const [eventosInscritos, setEventosInscritos] = useState([]);
@@ -14,7 +15,9 @@ function ArtistPage() {
   const [erro, setErro] = useState("");
 
   // Nome do usuário logado (pode ser recuperado do localStorage se salvo no Login)
-  const nomeUsuario = localStorage.getItem("usuarioNome") || "Artista";
+  const token = localStorage.getItem("token") || "Artista";
+  const nomeUsuario = jwtDecode(token)
+
 
   // Carregar dados iniciais do Backend
   const carregarDados = async () => {
@@ -29,7 +32,7 @@ function ArtistPage() {
 
       // 2. Buscar Inscrições do Artista Logado
       // (Ajuste a rota abaixo conforme definida no Spring Boot controller: ex: /inscricao/minhas)
-      const inscricoesData = await apiFetch("/inscricao/minhas", { method: "GET" });
+      const inscricoesData = await apiFetch("/artista/eventos", { method: "GET" });
       if (inscricoesData) {
         setEventosInscritos(inscricoesData);
       }
@@ -55,13 +58,13 @@ function ArtistPage() {
     }
 
     const payload = {
-      eventoUuid: eventoSelecionadoUuid,
-      nomeArtistico: nomeArtista,
-      descricao: descricao,
+      nomeGrupo: nomeArtista,
+      descricaoApresentacao: descricao,
+      idEvento: eventoSelecionadoUuid
     };
 
     try {
-      await apiFetch("/inscricao", {
+      await apiFetch("/artista", {
         method: "POST",
         body: JSON.stringify(payload),
       });
@@ -118,7 +121,7 @@ function ArtistPage() {
             color: "#ffffff",
           }}
         >
-          {nomeUsuario}
+          {nomeUsuario.nome}
         </h1>
         <p
           style={{
@@ -222,85 +225,90 @@ function ArtistPage() {
             <p style={{ color: "#666" }}>Você ainda não está inscrito em nenhum evento.</p>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              {eventosInscritos.map((item) => (
-                <div
-                  key={item.uuid || item.id}
-                  style={{
-                    background: "#fff",
-                    borderRadius: "12px",
-                    padding: "20px",
-                    border: "1px solid #eee",
-                    boxShadow: "0 2px 6px rgba(0,0,0,0.02)",
-                  }}
-                >
+              {eventosInscritos.map((item) => {
+                const artista = item.artista;
+                const evento = item.evento;
+                return (
                   <div
+                    key={artista.uuid} // ou evento.uuid, mas use um que seja único
                     style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      marginBottom: "8px",
-                      flexWrap: "wrap",
-                      gap: "8px",
+                      background: "#fff",
+                      borderRadius: "12px",
+                      padding: "20px",
+                      border: "1px solid #eee",
+                      boxShadow: "0 2px 6px rgba(0,0,0,0.02)",
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <div
-                        style={{
-                          backgroundColor: "#f1f0f7",
-                          width: "32px",
-                          height: "32px",
-                          borderRadius: "50%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "0.9rem",
-                        }}
-                      >
-                        🎵
-                      </div>
-                      <span style={{ fontWeight: "700", fontSize: "0.95rem", color: "#111" }}>
-                        {item.nomeArtistico || item.nomeArtista}
-                      </span>
-                      {item.eventoCidade && (
-                        <span
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        marginBottom: "8px",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <div
                           style={{
-                            backgroundColor: "#e0f2fe",
-                            color: "#0369a1",
-                            fontSize: "0.72rem",
-                            fontWeight: "600",
-                            padding: "2px 8px",
-                            borderRadius: "10px",
+                            backgroundColor: "#f1f0f7",
+                            width: "32px",
+                            height: "32px",
+                            borderRadius: "50%",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: "0.9rem",
                           }}
                         >
-                          {item.eventoCidade}
+                          🎵
+                        </div>
+                        <span style={{ fontWeight: "700", fontSize: "0.95rem", color: "#111" }}>
+                          {artista.nomeGrupo}
                         </span>
-                      )}
+                        {evento.cidade && (
+                          <span
+                            style={{
+                              backgroundColor: "#e0f2fe",
+                              color: "#0369a1",
+                              fontSize: "0.72rem",
+                              fontWeight: "600",
+                              padding: "2px 8px",
+                              borderRadius: "10px",
+                            }}
+                          >
+                            {evento.cidade}
+                          </span>
+                        )}
+                      </div>
+                      {/* Se não houver votos, remova ou mostre 0 */}
+                      <span style={{ fontSize: "0.85rem", fontWeight: "600", color: "#555" }}>
+                        {0} votos
+                      </span>
                     </div>
-                    <span style={{ fontSize: "0.85rem", fontWeight: "600", color: "#555" }}>
-                      {item.quantidadeVotos || 0} votos
-                    </span>
-                  </div>
 
-                  <div style={{ fontSize: "0.85rem", fontWeight: "600", color: "#444" }}>
-                    {item.eventoNome || item.evento}
-                  </div>
-                  <p style={{ fontSize: "0.8rem", color: "#666", margin: "6px 0 12px 0", lineHeight: "1.4" }}>
-                    {item.descricao}
-                  </p>
+                    <div style={{ fontSize: "0.85rem", fontWeight: "600", color: "#444" }}>
+                      {evento.nome}
+                    </div>
+                    <p style={{ fontSize: "0.8rem", color: "#666", margin: "6px 0 12px 0", lineHeight: "1.4" }}>
+                      {artista.descricaoApresentacao}
+                    </p>
 
-                  <div
-                    style={{
-                      fontSize: "0.75rem",
-                      color: "#10b981",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "4px",
-                    }}
-                  >
-                    ✔ Inscrição confirmada • Não é possível editar ou excluir
+                    <div
+                      style={{
+                        fontSize: "0.75rem",
+                        color: "#10b981",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      ✔ Inscrição confirmada • Não é possível editar ou excluir
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

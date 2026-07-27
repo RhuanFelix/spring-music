@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { apiFetch } from "../services/api";
+import { apiFetchSemToken } from "../services/api";
 
 function Cadastro() {
   const navigate = useNavigate();
@@ -42,7 +42,7 @@ function Cadastro() {
     };
 
     try {
-      await apiFetch("/auth/cadastrar", {
+      await apiFetchSemToken("/auth/cadastrar", {
         method: "POST",
         body: JSON.stringify(payload),
       });
