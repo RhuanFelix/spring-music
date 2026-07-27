@@ -1,37 +1,66 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { apiFetch } from "../services/api";
 
 function Login() {
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
+  const [carregando, setCarregando] = useState(false);
 
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setErro("");
-
-    const emailLimpo = email.trim().toLowerCase();
-
-    // Redirecionamento baseado nos e-mails de demonstração
-    if (emailLimpo === "carlos@email.com") {
-      // Redireciona para a tela do Artista
-      navigate("/artista"); // Se a sua rota no App.jsx tiver outro nome (ex: /artistapage), ajuste aqui!
-    } else if (emailLimpo === "ana@email.com") {
-      // Redireciona para a tela do Espectador/Usuário
-      navigate("/spectator"); // Se a sua rota no App.jsx tiver outro nome (ex: /spectatorpage), ajuste aqui!
-    } else if (emailLimpo === "admin@springmusic.com") {
-      // Redireciona para o Admin ou Home
-      navigate("/admin"); 
-    } else {
-      // Se digitar qualquer outro e-mail durante os testes, também manda pro artista para você poder visualizar
-      navigate("/artista");
+  // Função para decodificar a role do token JWT
+  const parseJwtRole = (token) => {
+    try {
+      const base64Url = token.split(".")[1];
+      const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split("")
+          .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+          .join("")
+      );
+      const decoded = JSON.parse(jsonPayload);
+      return decoded.role || decoded.roles || decoded.authorities || "";
+    } catch {
+      return "";
     }
   };
 
-  // Função auxiliar para preencher rápido ao clicar nas contas de exemplo
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErro("");
+    setCarregando(true);
+
+    try {
+      const data = await apiFetch("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email: email.trim(), senha }),
+      });
+
+      if (data?.token) {
+        localStorage.setItem("token", data.token);
+
+        // Identifica para onde redirecionar com base na role contida no JWT
+        const userRole = parseJwtRole(data.token);
+
+        if (userRole.includes("ADMIN")) {
+          navigate("/admin");
+        } else if (userRole.includes("ARTISTA")) {
+          navigate("/artista");
+        } else {
+          navigate("/spectator");
+        }
+      }
+    } catch (err) {
+      setErro(err.message || "E-mail ou senha incorretos.");
+    } finally {
+      setCarregando(false);
+    }
+  };
+
   const preencherConta = (emailExemplo, senhaExemplo) => {
     setEmail(emailExemplo);
     setSenha(senhaExemplo);
@@ -199,6 +228,7 @@ function Login() {
           {/* Botão Entrar */}
           <button
             type="submit"
+            disabled={carregando}
             style={{
               width: "100%",
               backgroundColor: "var(--purple-primary)",
@@ -209,10 +239,11 @@ function Login() {
               fontWeight: "600",
               fontSize: "0.95rem",
               marginTop: "4px",
-              cursor: "pointer",
+              cursor: carregando ? "not-allowed" : "pointer",
+              opacity: carregando ? 0.7 : 1,
             }}
           >
-            Entrar
+            {carregando ? "Entrando..." : "Entrar"}
           </button>
         </form>
 
@@ -261,16 +292,21 @@ function Login() {
             <strong>Admin:</strong> admin@springmusic.com / admin123
           </div>
           <div
-            onClick={() => preencherConta("ana@email.com", "123456")}
+            onClick={() => preencherConta("ana@email.com", "12345678")}
             style={{ cursor: "pointer", textDecoration: "underline" }}
           >
-            <strong>Usuário:</strong> ana@email.com / 123456
+            <strong>Usuário:</strong> ana@email.com / 12345678
           </div>
           <div
-            onClick={() => preencherConta("carlos@email.com", "123456")}
-            style={{ cursor: "pointer", textDecoration: "underline", color: "var(--purple-primary)", fontWeight: "bold" }}
+            onClick={() => preencherConta("carlos@email.com", "12345678")}
+            style={{
+              cursor: "pointer",
+              textDecoration: "underline",
+              color: "var(--purple-primary)",
+              fontWeight: "bold",
+            }}
           >
-            <strong>Artista:</strong> carlos@email.com / 123456
+            <strong>Artista:</strong> carlos@email.com / 12345678
           </div>
         </div>
       </div>

@@ -1,9 +1,14 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { apiFetch } from "../services/api";
 
 function Cadastro() {
+  const navigate = useNavigate();
   const [tipoConta, setTipoConta] = useState("Espectador");
   const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState("");
+  const [sucesso, setSucesso] = useState(false);
 
   const [formData, setFormData] = useState({
     nome: "",
@@ -16,9 +21,41 @@ function Cadastro() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Dados do cadastro:", { ...formData, tipoConta });
+    setErro("");
+    setSucesso(false);
+    setCarregando(true);
+
+    // Mapeia o tipo de conta para o UserRole do backend (ESPECTADOR ou ARTISTA)
+    const roleMap = {
+      Espectador: "ESPECTADOR",
+      Artista: "ARTISTA",
+    };
+
+    const payload = {
+      nomeCompleto: formData.nome,
+      cpf: formData.cpf,
+      email: formData.email,
+      senha: formData.senha,
+      role: roleMap[tipoConta] || "ESPECTADOR",
+    };
+
+    try {
+      await apiFetch("/auth/cadastrar", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+
+      setSucesso(true);
+      setTimeout(() => {
+        navigate("/login");
+      }, 1500);
+    } catch (err) {
+      setErro(err.message || "Erro ao realizar cadastro. Verifique os dados.");
+    } finally {
+      setCarregando(false);
+    }
   };
 
   return (
@@ -78,6 +115,36 @@ function Cadastro() {
           boxSizing: "border-box",
         }}
       >
+        {erro && (
+          <div
+            style={{
+              backgroundColor: "#fee2e2",
+              color: "#991b1b",
+              padding: "10px",
+              borderRadius: "8px",
+              fontSize: "0.85rem",
+              marginBottom: "16px",
+            }}
+          >
+            {erro}
+          </div>
+        )}
+
+        {sucesso && (
+          <div
+            style={{
+              backgroundColor: "#dcfce7",
+              color: "#166534",
+              padding: "10px",
+              borderRadius: "8px",
+              fontSize: "0.85rem",
+              marginBottom: "16px",
+            }}
+          >
+            Cadastro realizado com sucesso! Redirecionando...
+          </div>
+        )}
+
         <form
           onSubmit={handleSubmit}
           style={{ display: "flex", flexDirection: "column", gap: "16px" }}
@@ -101,6 +168,7 @@ function Cadastro() {
               placeholder="Seu nome completo"
               value={formData.nome}
               onChange={handleChange}
+              required
               style={{
                 width: "100%",
                 padding: "12px 14px",
@@ -133,6 +201,7 @@ function Cadastro() {
               placeholder="000.000.000-00"
               value={formData.cpf}
               onChange={handleChange}
+              required
               style={{
                 width: "100%",
                 padding: "12px 14px",
@@ -165,6 +234,7 @@ function Cadastro() {
               placeholder="seu@email.com"
               value={formData.email}
               onChange={handleChange}
+              required
               style={{
                 width: "100%",
                 padding: "12px 14px",
@@ -195,9 +265,11 @@ function Cadastro() {
               <input
                 type={mostrarSenha ? "text" : "password"}
                 name="senha"
-                placeholder="Mínimo 6 caracteres"
+                placeholder="Mínimo 8 caracteres"
                 value={formData.senha}
                 onChange={handleChange}
+                minLength={8}
+                required
                 style={{
                   width: "100%",
                   padding: "12px 40px 12px 14px",
@@ -326,6 +398,7 @@ function Cadastro() {
           {/* Botão de Envio */}
           <button
             type="submit"
+            disabled={carregando}
             style={{
               width: "100%",
               backgroundColor: "var(--purple-primary)",
@@ -336,10 +409,11 @@ function Cadastro() {
               fontWeight: "600",
               fontSize: "0.95rem",
               marginTop: "12px",
-              cursor: "pointer",
+              cursor: carregando ? "not-allowed" : "pointer",
+              opacity: carregando ? 0.7 : 1,
             }}
           >
-            Criar conta
+            {carregando ? "Criando conta..." : "Criar conta"}
           </button>
         </form>
 

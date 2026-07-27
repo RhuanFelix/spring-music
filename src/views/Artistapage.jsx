@@ -1,76 +1,97 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { apiFetch } from "../services/api";
 
 function ArtistPage() {
-  // Dados iniciais baseados no protótipo
-  const [eventosInscritos, setEventosInscritos] = useState([
-    {
-      id: 1,
-      nomeArtista: "Carlos Mendes",
-      cidade: "São Paulo",
-      posicaoRanking: "#2 no ranking",
-      evento: "Spring Music Festival 2025 – São Paulo",
-      descricao: "Show de MPB e jazz brasileiro com arranjos exclusivos para o evento.",
-      votos: "0 votos",
-    },
-    {
-      id: 2,
-      nomeArtista: "Carlos Mendes",
-      cidade: "Rio de Janeiro",
-      posicaoRanking: "#1 no ranking",
-      evento: "Spring Music Festival 2025 – Rio de Janeiro",
-      descricao: "Set especial com músicas inéditas e releituras clássicas.",
-      votos: "0 votos",
-    },
-  ]);
+  const [eventosInscritos, setEventosInscritos] = useState([]);
+  const [eventosDisponiveis, setEventosDisponiveis] = useState([]);
+  const [carregando, setCarregando] = useState(true);
 
+  // Formulário
   const [nomeArtista, setNomeArtista] = useState("");
   const [descricao, setDescricao] = useState("");
-  const [eventoSelecionado, setEventoSelecionado] = useState("");
+  const [eventoSelecionadoUuid, setEventoSelecionadoUuid] = useState("");
   const [mensagem, setMensagem] = useState("");
+  const [erro, setErro] = useState("");
 
-  const handleInscricao = (e) => {
+  // Nome do usuário logado (pode ser recuperado do localStorage se salvo no Login)
+  const nomeUsuario = localStorage.getItem("usuarioNome") || "Artista";
+
+  // Carregar dados iniciais do Backend
+  const carregarDados = async () => {
+    try {
+      setCarregando(true);
+
+      // 1. Buscar Eventos Abertos para o <select>
+      const eventosData = await apiFetch("/evento/abertos", { method: "GET" });
+      if (eventosData) {
+        setEventosDisponiveis(eventosData);
+      }
+
+      // 2. Buscar Inscrições do Artista Logado
+      // (Ajuste a rota abaixo conforme definida no Spring Boot controller: ex: /inscricao/minhas)
+      const inscricoesData = await apiFetch("/inscricao/minhas", { method: "GET" });
+      if (inscricoesData) {
+        setEventosInscritos(inscricoesData);
+      }
+    } catch (err) {
+      console.error("Erro ao carregar dados do artista:", err);
+    } finally {
+      setCarregando(false);
+    }
+  };
+
+  useEffect(() => {
+    carregarDados();
+  }, []);
+
+  const handleInscricao = async (e) => {
     e.preventDefault();
-    if (!nomeArtista || !descricao || !eventoSelecionado) {
-      setMensagem("Por favor, preencha todos os campos.");
+    setMensagem("");
+    setErro("");
+
+    if (!nomeArtista || !descricao || !eventoSelecionadoUuid) {
+      setErro("Por favor, preencha todos os campos.");
       return;
     }
 
-    const novoEvento = {
-      id: Date.now(),
-      nomeArtista,
-      cidade: eventoSelecionado.includes("São Paulo")
-        ? "São Paulo"
-        : eventoSelecionado.includes("Rio")
-        ? "Rio de Janeiro"
-        : "Curitiba",
-      posicaoRanking: "Em breve",
-      evento: eventoSelecionado,
-      descricao,
-      votos: "0 votos",
+    const payload = {
+      eventoUuid: eventoSelecionadoUuid,
+      nomeArtistico: nomeArtista,
+      descricao: descricao,
     };
 
-    setEventosInscritos([...eventosInscritos, novoEvento]);
-    setMensagem("Inscrição realizada com sucesso!");
-    setNomeArtista("");
-    setDescricao("");
-    setEventoSelecionado("");
+    try {
+      await apiFetch("/inscricao", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+
+      setMensagem("Inscrição realizada com sucesso!");
+      setNomeArtista("");
+      setDescricao("");
+      setEventoSelecionadoUuid("");
+
+      // Atualizar dados da tela
+      carregarDados();
+    } catch (err) {
+      setErro("Erro ao realizar inscrição: " + err.message);
+    }
   };
 
   return (
-    
     <div style={{ backgroundColor: "#f5f3ff", minHeight: "100vh", paddingBottom: "60px" }}>
       
-      {/* Banner Superior Roxo Corrido e Centralizado */}
+      {/* Banner Superior */}
       <section
         className="hero-section"
         style={{
-          padding: "40px 20px 60px 20px", // Aumentamos o padding inferior para dar respiro
-          textAlign: "center", // Garante que TUDO dentro do banner fique no centro
+          padding: "40px 20px 60px 20px",
+          textAlign: "center",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
+          backgroundColor: "var(--purple-primary, #6b21a8)",
         }}
       >
         <div
@@ -90,36 +111,32 @@ function ArtistPage() {
           🎵
         </div>
         <h1
-          className="hero-title"
           style={{
             fontSize: "2.2rem",
             fontWeight: "800",
             margin: "0 0 6px 0",
             color: "#ffffff",
-            textAlign: "center",
           }}
         >
-          Carlos Mendes
+          {nomeUsuario}
         </h1>
         <p
-          className="hero-subtitle"
           style={{
             margin: 0,
             opacity: 0.95,
             color: "#ffffff",
             fontSize: "0.95rem",
-            textAlign: "center",
             fontWeight: "500",
           }}
         >
-          Artista • Spring Music
+          Painel do Artista • Spring Music
         </p>
       </section>
 
-      {/* Conteúdo Centralizado (Cards descidos com margem suave) */}
+      {/* Conteúdo Centralizado */}
       <div style={{ maxWidth: "800px", margin: "-25px auto 0 auto", padding: "0 20px" }}>
         
-        {/* 3 Cards de Estatísticas */}
+        {/* Cards de Estatísticas */}
         <div
           style={{
             display: "grid",
@@ -128,7 +145,6 @@ function ArtistPage() {
             marginBottom: "32px",
           }}
         >
-          {/* Total de Votos */}
           <div
             style={{
               background: "#fff",
@@ -155,42 +171,12 @@ function ArtistPage() {
             >
               👥
             </div>
-            <div style={{ fontSize: "1.5rem", fontWeight: "800", color: "#111" }}>0</div>
-            <div style={{ fontSize: "0.75rem", color: "#666" }}>Total de votos</div>
-          </div>
-
-          {/* Melhor Posição */}
-          <div
-            style={{
-              background: "#fff",
-              borderRadius: "12px",
-              padding: "20px",
-              textAlign: "center",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.04)",
-              border: "1px solid #eee",
-            }}
-          >
-            <div
-              style={{
-                backgroundColor: "#fef3c7",
-                color: "#d97706",
-                width: "36px",
-                height: "36px",
-                borderRadius: "50%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                margin: "0 auto 8px auto",
-                fontSize: "1rem",
-              }}
-            >
-              🏆
+            <div style={{ fontSize: "1.5rem", fontWeight: "800", color: "#111" }}>
+              {eventosInscritos.reduce((total, item) => total + (item.quantidadeVotos || 0), 0)}
             </div>
-            <div style={{ fontSize: "1.5rem", fontWeight: "800", color: "#111" }}>#2</div>
-            <div style={{ fontSize: "0.75rem", color: "#666" }}>Melhor posição</div>
+            <div style={{ fontSize: "0.75rem", color: "#666" }}>Total de votos acumulados</div>
           </div>
 
-          {/* Eventos Inscritos */}
           <div
             style={{
               background: "#fff",
@@ -226,116 +212,100 @@ function ArtistPage() {
 
         {/* Seção: Minhas Inscrições */}
         <div style={{ marginBottom: "32px", textAlign: "left" }}>
-          <h3
-            style={{
-              fontSize: "1.1rem",
-              fontWeight: "700",
-              color: "#111",
-              marginBottom: "16px",
-            }}
-          >
-            Minhas inscrições
+          <h3 style={{ fontSize: "1.1rem", fontWeight: "700", color: "#111", marginBottom: "16px" }}>
+            Minhas Inscrições
           </h3>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-            {eventosInscritos.map((item) => (
-              <div
-                key={item.id}
-                style={{
-                  background: "#fff",
-                  borderRadius: "12px",
-                  padding: "20px",
-                  border: "1px solid #eee",
-                  boxShadow: "0 2px 6px rgba(0,0,0,0.02)",
-                }}
-              >
+          {carregando ? (
+            <p style={{ color: "#666" }}>Carregando suas inscrições...</p>
+          ) : eventosInscritos.length === 0 ? (
+            <p style={{ color: "#666" }}>Você ainda não está inscrito em nenhum evento.</p>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+              {eventosInscritos.map((item) => (
                 <div
+                  key={item.uuid || item.id}
                   style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    marginBottom: "8px",
+                    background: "#fff",
+                    borderRadius: "12px",
+                    padding: "20px",
+                    border: "1px solid #eee",
+                    boxShadow: "0 2px 6px rgba(0,0,0,0.02)",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <div
-                      style={{
-                        backgroundColor: "#f1f0f7",
-                        width: "32px",
-                        height: "32px",
-                        borderRadius: "50%",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: "0.9rem",
-                      }}
-                    >
-                      🎵
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: "8px",
+                      flexWrap: "wrap",
+                      gap: "8px",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <div
+                        style={{
+                          backgroundColor: "#f1f0f7",
+                          width: "32px",
+                          height: "32px",
+                          borderRadius: "50%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: "0.9rem",
+                        }}
+                      >
+                        🎵
+                      </div>
+                      <span style={{ fontWeight: "700", fontSize: "0.95rem", color: "#111" }}>
+                        {item.nomeArtistico || item.nomeArtista}
+                      </span>
+                      {item.eventoCidade && (
+                        <span
+                          style={{
+                            backgroundColor: "#e0f2fe",
+                            color: "#0369a1",
+                            fontSize: "0.72rem",
+                            fontWeight: "600",
+                            padding: "2px 8px",
+                            borderRadius: "10px",
+                          }}
+                        >
+                          {item.eventoCidade}
+                        </span>
+                      )}
                     </div>
-                    <span style={{ fontWeight: "700", fontSize: "0.95rem", color: "#111" }}>
-                      {item.nomeArtista}
-                    </span>
-                    <span
-                      style={{
-                        backgroundColor: "#e0f2fe",
-                        color: "#0369a1",
-                        fontSize: "0.72rem",
-                        fontWeight: "600",
-                        padding: "2px 8px",
-                        borderRadius: "10px",
-                      }}
-                    >
-                      {item.cidade}
-                    </span>
-                    <span
-                      style={{
-                        backgroundColor: "#fef3c7",
-                        color: "#b45309",
-                        fontSize: "0.72rem",
-                        fontWeight: "600",
-                        padding: "2px 8px",
-                        borderRadius: "10px",
-                      }}
-                    >
-                      {item.posicaoRanking}
+                    <span style={{ fontSize: "0.85rem", fontWeight: "600", color: "#555" }}>
+                      {item.quantidadeVotos || 0} votos
                     </span>
                   </div>
-                  <span style={{ fontSize: "0.85rem", fontWeight: "600", color: "#555" }}>
-                    {item.votos}
-                  </span>
-                </div>
 
-                <div style={{ fontSize: "0.85rem", fontWeight: "600", color: "#444" }}>
-                  {item.evento}
-                </div>
-                <p
-                  style={{
-                    fontSize: "0.8rem",
-                    color: "#666",
-                    margin: "6px 0 12px 0",
-                    lineHeight: "1.4",
-                  }}
-                >
-                  {item.descricao}
-                </p>
+                  <div style={{ fontSize: "0.85rem", fontWeight: "600", color: "#444" }}>
+                    {item.eventoNome || item.evento}
+                  </div>
+                  <p style={{ fontSize: "0.8rem", color: "#666", margin: "6px 0 12px 0", lineHeight: "1.4" }}>
+                    {item.descricao}
+                  </p>
 
-                <div
-                  style={{
-                    fontSize: "0.75rem",
-                    color: "#10b981",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
-                >
-                  ✔ Inscrição confirmada • Não é possível editar ou excluir
+                  <div
+                    style={{
+                      fontSize: "0.75rem",
+                      color: "#10b981",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    ✔ Inscrição confirmada • Não é possível editar ou excluir
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Seção: Inscrever-se em outro evento */}
+        {/* Seção: Formulário de Inscrição */}
         <div
           style={{
             background: "#fff",
@@ -346,22 +316,15 @@ function ArtistPage() {
             boxShadow: "0 2px 10px rgba(0,0,0,0.02)",
           }}
         >
-          <h3
-            style={{
-              fontSize: "1.1rem",
-              fontWeight: "700",
-              color: "#111",
-              marginBottom: "20px",
-            }}
-          >
+          <h3 style={{ fontSize: "1.1rem", fontWeight: "700", color: "#111", marginBottom: "20px" }}>
             Inscrever-se em outro evento
           </h3>
 
           {mensagem && (
             <div
               style={{
-                backgroundColor: mensagem.includes("sucesso") ? "#d1fae5" : "#fee2e2",
-                color: mensagem.includes("sucesso") ? "#065f46" : "#991b1b",
+                backgroundColor: "#d1fae5",
+                color: "#065f46",
                 padding: "10px 14px",
                 borderRadius: "8px",
                 fontSize: "0.85rem",
@@ -372,18 +335,25 @@ function ArtistPage() {
             </div>
           )}
 
+          {erro && (
+            <div
+              style={{
+                backgroundColor: "#fee2e2",
+                color: "#991b1b",
+                padding: "10px 14px",
+                borderRadius: "8px",
+                fontSize: "0.85rem",
+                marginBottom: "16px",
+              }}
+            >
+              {erro}
+            </div>
+          )}
+
           <form onSubmit={handleInscricao} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
             {/* Nome Artístico */}
             <div>
-              <label
-                style={{
-                  display: "block",
-                  fontSize: "0.85rem",
-                  fontWeight: "600",
-                  color: "#333",
-                  marginBottom: "6px",
-                }}
-              >
+              <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "600", color: "#333", marginBottom: "6px" }}>
                 Nome artístico / Nome do grupo
               </label>
               <input
@@ -391,6 +361,7 @@ function ArtistPage() {
                 placeholder="Como você quer ser conhecido no evento"
                 value={nomeArtista}
                 onChange={(e) => setNomeArtista(e.target.value)}
+                required
                 style={{
                   width: "100%",
                   padding: "12px 14px",
@@ -406,15 +377,7 @@ function ArtistPage() {
 
             {/* Descrição */}
             <div>
-              <label
-                style={{
-                  display: "block",
-                  fontSize: "0.85rem",
-                  fontWeight: "600",
-                  color: "#333",
-                  marginBottom: "6px",
-                }}
-              >
+              <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "600", color: "#333", marginBottom: "6px" }}>
                 Descrição da apresentação
               </label>
               <textarea
@@ -422,6 +385,7 @@ function ArtistPage() {
                 placeholder="Descreva brevemente o que você vai apresentar..."
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
+                required
                 style={{
                   width: "100%",
                   padding: "12px 14px",
@@ -436,22 +400,15 @@ function ArtistPage() {
               />
             </div>
 
-            {/* Seleção do Evento */}
+            {/* Seleção de Evento Dinâmico */}
             <div>
-              <label
-                style={{
-                  display: "block",
-                  fontSize: "0.85rem",
-                  fontWeight: "600",
-                  color: "#333",
-                  marginBottom: "6px",
-                }}
-              >
+              <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "600", color: "#333", marginBottom: "6px" }}>
                 Evento
               </label>
               <select
-                value={eventoSelecionado}
-                onChange={(e) => setEventoSelecionado(e.target.value)}
+                value={eventoSelecionadoUuid}
+                onChange={(e) => setEventoSelecionadoUuid(e.target.value)}
+                required
                 style={{
                   width: "100%",
                   padding: "12px 14px",
@@ -464,16 +421,12 @@ function ArtistPage() {
                   color: "#333",
                 }}
               >
-                <option value="">Selecione um evento</option>
-                <option value="Spring Music Festival 2025 – São Paulo">
-                  Spring Music Festival 2025 – São Paulo
-                </option>
-                <option value="Spring Music Festival 2025 – Rio de Janeiro">
-                  Spring Music Festival 2025 – Rio de Janeiro
-                </option>
-                <option value="Spring Music Festival 2025 – Curitiba">
-                  Spring Music Festival 2025 – Curitiba
-                </option>
+                <option value="">Selecione um evento disponível</option>
+                {eventosDisponiveis.map((ev) => (
+                  <option key={ev.uuid} value={ev.uuid}>
+                    {ev.nome} ({ev.cidade}/{ev.estado})
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -494,12 +447,12 @@ function ArtistPage() {
               ⚠️ Após o envio, não será possível editar ou excluir sua participação.
             </div>
 
-            {/* Botão de Confirmação */}
+            {/* Botão de Submit */}
             <button
               type="submit"
               style={{
                 width: "100%",
-                backgroundColor: "var(--purple-primary)",
+                backgroundColor: "var(--purple-primary, #6b21a8)",
                 color: "#fff",
                 border: "none",
                 padding: "12px 0",

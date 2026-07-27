@@ -1,44 +1,60 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { apiFetch } from "../services/api";
 
 function SpectatorPage() {
   const navigate = useNavigate();
 
-  // Dados do perfil do usuário logado
+  // Dados do usuário obtidos do localStorage
   const [usuario] = useState({
-    nome: "Ana Silva",
-    email: "ana@email.com",
-    votosRealizados: 3,
-    eventosInscritos: 2,
+    nome: localStorage.getItem("usuarioNome") || "Espectador",
+    email: localStorage.getItem("usuarioEmail") || "espectador@email.com",
   });
 
-  // Lista de eventos interativos
-  const [eventos] = useState([
-    {
-      id: 1,
-      nomeEvento: "Spring Music Festival 2025 – São Paulo",
-      status: "Votação Aberta",
-      local: "Parque Villa-Lobos, São Paulo",
-      dataEvento: "14/11/2025",
-      meuVoto: "Banda Eco",
-    },
-    {
-      id: 2,
-      nomeEvento: "Spring Music Festival 2025 – Rio de Janeiro",
-      status: "Votação Aberta",
-      local: "Parque Flamengo, Rio de Janeiro",
-      dataEvento: "21/11/2025",
-      meuVoto: null,
-    },
-    {
-      id: 3,
-      nomeEvento: "Spring Music Festival 2025 – Curitiba",
-      status: "Em Breve",
-      local: "Ópera de Arame, Curitiba",
-      dataEvento: "05/12/2025",
-      meuVoto: null,
-    },
-  ]);
+  const [eventos, setEventos] = useState([]);
+  const [meusVotos, setMeusVotos] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+
+  // Carregar Eventos e Historico de Votos
+  useEffect(() => {
+    const carregarDados = async () => {
+      try {
+        setCarregando(true);
+
+        // 1. Buscar histórico de votos do usuário logado
+        let votosData = [];
+        try {
+          votosData = await apiFetch("/voto/meus", { method: "GET" });
+          if (votosData) setMeusVotos(votosData);
+        } catch (e) {
+          console.warn("Não foi possível carregar os votos do usuário:", e);
+        }
+
+        // 2. Buscar eventos abertos
+        const eventosData = await apiFetch("/evento/abertos", { method: "GET" });
+        if (eventosData) {
+          // Mapeia cada evento verificando se existe um voto registrado para ele
+          const eventosComVotos = eventosData.map((ev) => {
+            const votoEncontrado = votosData.find(
+              (v) => v.eventoUuid === ev.uuid || v.eventoId === ev.id
+            );
+            return {
+              ...ev,
+              meuVoto: votoEncontrado ? votoEncontrado.nomeArtistico : null,
+            };
+          });
+          setEventos(eventosComVotos);
+        }
+      } catch (err) {
+        setErro("Erro ao carregar os dados do painel: " + err.message);
+      } finally {
+        setCarregando(false);
+      }
+    };
+
+    carregarDados();
+  }, []);
 
   return (
     <div style={{ backgroundColor: "#f8f7fc", minHeight: "100vh", padding: "40px 20px" }}>
@@ -62,20 +78,19 @@ function SpectatorPage() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-            {/* Avatar do Espectador */}
             <div
               style={{
                 width: "68px",
                 height: "68px",
                 borderRadius: "50%",
                 backgroundColor: "#f1f0f7",
-                color: "var(--purple-primary)",
+                color: "var(--purple-primary, #6b21a8)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: "1.8rem",
                 fontWeight: "700",
-                border: "2px solid var(--purple-primary)",
+                border: "2px solid var(--purple-primary, #6b21a8)",
               }}
             >
               👩‍🎤
@@ -89,7 +104,7 @@ function SpectatorPage() {
                 <span
                   style={{
                     backgroundColor: "#f3ebff",
-                    color: "var(--purple-primary)",
+                    color: "var(--purple-primary, #6b21a8)",
                     fontSize: "0.75rem",
                     fontWeight: "700",
                     padding: "3px 10px",
@@ -108,7 +123,7 @@ function SpectatorPage() {
           <button
             onClick={() => navigate("/")}
             style={{
-              backgroundColor: "var(--purple-primary)",
+              backgroundColor: "var(--purple-primary, #6b21a8)",
               color: "#fff",
               border: "none",
               padding: "10px 20px",
@@ -122,7 +137,7 @@ function SpectatorPage() {
           </button>
         </div>
 
-        {/* Cards de Estatísticas do Usuário */}
+        {/* Cards de Estatísticas */}
         <div
           style={{
             display: "grid",
@@ -141,8 +156,8 @@ function SpectatorPage() {
               boxShadow: "0 2px 6px rgba(0,0,0,0.02)",
             }}
           >
-            <div style={{ fontSize: "1.8rem", fontWeight: "800", color: "var(--purple-primary)" }}>
-              {usuario.votosRealizados}
+            <div style={{ fontSize: "1.8rem", fontWeight: "800", color: "var(--purple-primary, #6b21a8)" }}>
+              {meusVotos.length}
             </div>
             <div style={{ fontSize: "0.85rem", color: "#666", marginTop: "4px", fontWeight: "500" }}>
               Votos Registrados 🗳️
@@ -159,124 +174,136 @@ function SpectatorPage() {
               boxShadow: "0 2px 6px rgba(0,0,0,0.02)",
             }}
           >
-            <div style={{ fontSize: "1.8rem", fontWeight: "800", color: "var(--purple-primary)" }}>
-              {usuario.eventosInscritos}
+            <div style={{ fontSize: "1.8rem", fontWeight: "800", color: "var(--purple-primary, #6b21a8)" }}>
+              {eventos.length}
             </div>
             <div style={{ fontSize: "0.85rem", color: "#666", marginTop: "4px", fontWeight: "500" }}>
-              Festivais Acompanhados 🎵
+              Festivais Disponíveis 🎵
             </div>
           </div>
         </div>
 
-        {/* Seção de Eventos & Meus Votos */}
+        {/* Seção de Eventos */}
         <div style={{ textAlign: "left", marginBottom: "16px" }}>
           <h3 style={{ fontSize: "1.2rem", fontWeight: "800", color: "#111", margin: 0 }}>
             Festivais e Minhas Participações
           </h3>
           <p style={{ color: "#666", fontSize: "0.85rem", margin: "4px 0 0 0" }}>
-            Acompanhe o status das votações dos eventos que você participa
+            Acompanhe o status das votações dos eventos disponíveis
           </p>
         </div>
 
-        {/* Lista de Cards dos Eventos */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          {eventos.map((ev) => (
-            <div
-              key={ev.id}
-              style={{
-                backgroundColor: "#ffffff",
-                borderRadius: "16px",
-                padding: "20px 24px",
-                border: "1px solid #e5e7eb",
-                textAlign: "left",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.02)",
-                display: "flex",
-                gap: "16px",
-                alignItems: "center",
-                flexWrap: "wrap",
-                justifyContent: "space-between",
-              }}
-            >
-              <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
-                <div
-                  style={{
-                    backgroundColor: "#f1f0f7",
-                    color: "var(--purple-primary)",
-                    width: "48px",
-                    height: "48px",
-                    borderRadius: "12px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "1.3rem",
-                    flexShrink: 0,
-                  }}
-                >
-                  🎉
-                </div>
+        {erro && (
+          <div style={{ backgroundColor: "#fee2e2", color: "#991b1b", padding: "12px", borderRadius: "8px", marginBottom: "20px", textAlign: "left" }}>
+            {erro}
+          </div>
+        )}
 
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "4px" }}>
-                    <h4 style={{ fontSize: "1rem", fontWeight: "700", color: "#111", margin: 0 }}>
-                      {ev.nomeEvento}
-                    </h4>
-                    <span
-                      style={{
-                        backgroundColor: ev.status === "Votação Aberta" ? "#d1fae5" : "#f3f4f6",
-                        color: ev.status === "Votação Aberta" ? "#065f46" : "#6b7280",
-                        fontSize: "0.72rem",
-                        fontWeight: "600",
-                        padding: "2px 8px",
-                        borderRadius: "10px",
-                      }}
-                    >
-                      {ev.status}
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: "0.8rem", color: "#666", display: "flex", gap: "12px" }}>
-                    <span>📍 {ev.local}</span>
-                    <span>📅 {ev.dataEvento}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Status do Voto do Usuário */}
-              <div style={{ flexShrink: 0 }}>
-                {ev.meuVoto ? (
+        {/* Lista de Eventos */}
+        {carregando ? (
+          <p style={{ color: "#666" }}>Carregando dados dos eventos...</p>
+        ) : eventos.length === 0 ? (
+          <p style={{ color: "#666" }}>Nenhum festival com votação aberta no momento.</p>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+            {eventos.map((ev) => (
+              <div
+                key={ev.uuid || ev.id}
+                style={{
+                  backgroundColor: "#ffffff",
+                  borderRadius: "16px",
+                  padding: "20px 24px",
+                  border: "1px solid #e5e7eb",
+                  textAlign: "left",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.02)",
+                  display: "flex",
+                  gap: "16px",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  justifyContent: "space-between",
+                }}
+              >
+                <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
                   <div
                     style={{
                       backgroundColor: "#f1f0f7",
-                      padding: "8px 14px",
-                      borderRadius: "10px",
-                      fontSize: "0.82rem",
-                      fontWeight: "600",
-                      color: "#374151",
+                      color: "var(--purple-primary, #6b21a8)",
+                      width: "48px",
+                      height: "48px",
+                      borderRadius: "12px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "1.3rem",
+                      flexShrink: 0,
                     }}
                   >
-                    Voto registrado: <span style={{ color: "var(--purple-primary)" }}>{ev.meuVoto}</span> ✅
+                    🎉
                   </div>
-                ) : (
-                  <button
-                    onClick={() => navigate("/")}
-                    style={{
-                      backgroundColor: "var(--purple-primary)",
-                      color: "#fff",
-                      border: "none",
-                      padding: "8px 16px",
-                      borderRadius: "8px",
-                      fontSize: "0.82rem",
-                      fontWeight: "600",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Votar Agora
-                  </button>
-                )}
+
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "4px" }}>
+                      <h4 style={{ fontSize: "1rem", fontWeight: "700", color: "#111", margin: 0 }}>
+                        {ev.nome}
+                      </h4>
+                      <span
+                        style={{
+                          backgroundColor: ev.status === "ABERTO" ? "#d1fae5" : "#f3f4f6",
+                          color: ev.status === "ABERTO" ? "#065f46" : "#6b7280",
+                          fontSize: "0.72rem",
+                          fontWeight: "600",
+                          padding: "2px 8px",
+                          borderRadius: "10px",
+                        }}
+                      >
+                        {ev.status === "ABERTO" ? "Votação Aberta" : ev.status}
+                      </span>
+                    </div>
+
+                    <div style={{ fontSize: "0.8rem", color: "#666", display: "flex", gap: "12px", flexWrap: "wrap" }}>
+                      <span>📍 {ev.cidade}/{ev.estado} - {ev.logradouro}</span>
+                      <span>📅 {new Date(ev.dataEvento).toLocaleDateString("pt-BR")}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Status do Voto do Usuário */}
+                <div style={{ flexShrink: 0 }}>
+                  {ev.meuVoto ? (
+                    <div
+                      style={{
+                        backgroundColor: "#f1f0f7",
+                        padding: "8px 14px",
+                        borderRadius: "10px",
+                        fontSize: "0.82rem",
+                        fontWeight: "600",
+                        color: "#374151",
+                      }}
+                    >
+                      Voto registrado: <span style={{ color: "var(--purple-primary, #6b21a8)" }}>{ev.meuVoto}</span> ✅
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => navigate("/")}
+                      style={{
+                        backgroundColor: "var(--purple-primary, #6b21a8)",
+                        color: "#fff",
+                        border: "none",
+                        padding: "8px 16px",
+                        borderRadius: "8px",
+                        fontSize: "0.82rem",
+                        fontWeight: "600",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Votar Agora
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
       </div>
     </div>

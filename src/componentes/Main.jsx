@@ -1,105 +1,132 @@
-import React from "react";
-import { Link } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { apiFetch } from "../services/api";
 
 function Main() {
-  const eventos = [
-    {
-      id: 1,
-      titulo: "Spring Music Festival 2025 – São Paulo",
-      local: "Parque Villa-Lobos, São Paulo",
-      data: "14 de novembro de 2025",
-      inscritos: "2 artistas inscritos",
-      descricao: "O maior festival de música da primavera! Artistas locais e nacionais se apresentam ao ar livre.",
-      status: "Encerrado",
-    },
-    {
-      id: 2,
-      titulo: "Spring Music Festival 2025 – Rio de Janeiro",
-      local: "Parque Flamengo, Rio de Janeiro",
-      data: "21 de novembro de 2025",
-      inscritos: "1 artistas inscritos",
-      descricao: "A beleza do Rio encontra a melhor música em um evento inesquecível.",
-      status: "Encerrado",
-    },
-    {
-      id: 3,
-      titulo: "Spring Music Festival 2025 – Curitiba",
-      local: "Ópera de Arame, Curitiba",
-      data: "05 de dezembro de 2025",
-      inscritos: "0 artistas inscritos",
-      descricao: "Um cenário único para descobrir novos talentos da música brasileira.",
-      status: "Encerrado",
-    },
-  ];
+  const [eventos, setEventos] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+
+  // Buscar eventos abertos assim que a página carregar
+  useEffect(() => {
+    const carregarEventos = async () => {
+      try {
+        setCarregando(true);
+        const data = await apiFetch("/evento/abertos", { method: "GET" });
+        if (data) {
+          setEventos(data);
+        }
+      } catch (err) {
+        setErro("Não foi possível carregar os eventos: " + err.message);
+      } finally {
+        setCarregando(false);
+      }
+    };
+
+    carregarEventos();
+  }, []);
 
   return (
-    <main>
-      {/* Hero / Banner Roxo */}
-      <section className="hero-section">
-        <div className="badge-temporada">🎵 Temporada 2025</div>
-        <h1 className="hero-title">Spring Music Festival</h1>
-        <p className="hero-subtitle">
-          Vote nos seus artistas favoritos e ajude a decidir quem vai subir ao palco!
-        </p>
-        <div className="hero-buttons">
-          <Link to="/ranking" className="btn-hero-white">
-            🏆 Ver Ranking
-          </Link>
-          <Link to="/cadastro" className="btn-hero-outline">
-            Participar agora →
-          </Link>
-        </div>
-      </section>
-
-      {/* Métricas */}
-      <section className="stats-container">
-        <div className="stat-item">
-          <div className="stat-icon">📅</div>
-          <div className="stat-number">3</div>
-          <div className="stat-label">Eventos</div>
-        </div>
-        <div className="stat-item">
-          <div className="stat-icon">🎵</div>
-          <div className="stat-number">3</div>
-          <div className="stat-label">Artistas</div>
-        </div>
-        <div className="stat-item">
-          <div className="stat-icon">👥</div>
-          <div className="stat-number">1</div>
-          <div className="stat-label">Votos</div>
-        </div>
-      </section>
-
-      {/* Próximos Eventos */}
-      <section className="events-container">
-        <div className="events-header">
-          <h2 style={{ fontSize: "1.4rem", margin: 0 }}>Próximos Eventos</h2>
-          <Link to="/ranking" style={{ color: "var(--purple-primary)", textDecoration: "none", fontWeight: "600" }}>
-            Ver ranking →
-          </Link>
+    <main style={{ padding: "40px 20px", backgroundColor: "#f8f7fc", minHeight: "80vh" }}>
+      <div style={{ maxWidth: "1000px", margin: "0 auto" }}>
+        
+        {/* Cabeçalho da Seção */}
+        <div style={{ textAlign: "center", marginBottom: "40px" }}>
+          <h1 style={{ fontSize: "2.2rem", fontWeight: "800", color: "#111", marginBottom: "8px" }}>
+            Próximos Festivais
+          </h1>
+          <p style={{ color: "#666", fontSize: "1rem" }}>
+            Confira os eventos abertos e participe das votações dos seus artistas favoritos!
+          </p>
         </div>
 
-        <div className="events-grid">
+        {/* Mensagens de Feedback */}
+        {carregando && <p style={{ color: "#666" }}>Carregando eventos...</p>}
+        
+        {erro && (
+          <div style={{ backgroundColor: "#fee2e2", color: "#991b1b", padding: "12px", borderRadius: "8px", marginBottom: "20px" }}>
+            {erro}
+          </div>
+        )}
+
+        {!carregando && eventos.length === 0 && (
+          <p style={{ color: "#666" }}>Nenhum festival com votação aberta no momento.</p>
+        )}
+
+        {/* Grid de Eventos */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+            gap: "24px",
+          }}
+        >
           {eventos.map((ev) => (
-            <div className="event-card" key={ev.id}>
-              <div className="card-banner">
-                <span className="card-badge">{ev.status}</span>
-                🎵
+            <div
+              key={ev.uuid}
+              style={{
+                backgroundColor: "#ffffff",
+                borderRadius: "16px",
+                padding: "24px",
+                border: "1px solid #e5e7eb",
+                textAlign: "left",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.03)",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
+                  <span
+                    style={{
+                      backgroundColor: "#d1fae5",
+                      color: "#065f46",
+                      fontSize: "0.75rem",
+                      fontWeight: "700",
+                      padding: "4px 10px",
+                      borderRadius: "12px",
+                    }}
+                  >
+                    {ev.status}
+                  </span>
+                  <span style={{ fontSize: "0.8rem", color: "#666" }}>
+                    🗓️ {new Date(ev.dataEvento).toLocaleDateString("pt-BR")}
+                  </span>
+                </div>
+
+                <h3 style={{ fontSize: "1.2rem", fontWeight: "700", color: "#111", margin: "0 0 8px 0" }}>
+                  {ev.nome}
+                </h3>
+
+                <p style={{ fontSize: "0.85rem", color: "#666", marginBottom: "12px", lineHeight: "1.4" }}>
+                  📍 {ev.logradouro}, {ev.bairro} - {ev.cidade}/{ev.estado}
+                </p>
+
+                <p style={{ fontSize: "0.85rem", color: "#4b5563", marginBottom: "20px" }}>
+                  {ev.descricao}
+                </p>
               </div>
-              <div className="card-content">
-                <h3 className="card-title">{ev.titulo}</h3>
-                <div className="card-info">📍 {ev.local}</div>
-                <div className="card-info">📅 {ev.data}</div>
-                <div className="card-info">👥 {ev.inscritos}</div>
-                <p className="card-description">{ev.descricao}</p>
-                <Link to="/login" style={{ textDecoration: 'none' }}>
-                  <button className="btn-card-votar">Entrar para votar →</button>
-                </Link>
-              </div>
+
+              <button
+                style={{
+                  width: "100%",
+                  backgroundColor: "var(--purple-primary, #6b21a8)",
+                  color: "#fff",
+                  border: "none",
+                  padding: "10px 0",
+                  borderRadius: "10px",
+                  fontWeight: "600",
+                  fontSize: "0.9rem",
+                  cursor: "pointer",
+                }}
+              >
+                🗳️ Ver Artistas e Votar
+              </button>
             </div>
           ))}
         </div>
-      </section>
+
+      </div>
     </main>
   );
 }
