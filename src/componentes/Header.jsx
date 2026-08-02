@@ -31,6 +31,7 @@ function Header() {
         </nav>
       ) : (
         <nav>
+          <Link to="/ranking">🏆 Ranking</Link>
           <Link to={`/${tipoUsuario.role.toLowerCase()}`}>{tipoUsuario.role}</Link>
           |
           <button

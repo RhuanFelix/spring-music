@@ -1,38 +1,32 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { apiFetchSemToken } from "../services/api";
 
 function Raking() {
   const [filtro, setFiltro] = useState("todas");
+  const [cidades, setCidades] = useState([]);
+  const [eventos, setEventos] = useState([])
 
-  // Dados mockados estruturados conforme o protótipo
-  const eventosRanking = [
-    {
-      id: 1,
-      titulo: "Spring Music Festival 2025 – São Paulo",
-      subtitulo: "São Paulo • 1 votos totais",
-      status: "Resultado final",
-      artistas: [
-        { posicao: "🏆", nome: "Fernanda Lima", votos: "1 voto", destaque: true },
-        { posicao: "#2", nome: "Carlos Mendes", votos: "0 votos", destaque: false }
-      ]
-    },
-    {
-      id: 2,
-      titulo: "Spring Music Festival 2025 – Rio de Janeiro",
-      subtitulo: "Rio de Janeiro • 0 votos totais",
-      status: "Resultado final",
-      artistas: [
-        { posicao: "#1", nome: "Carlos Mendes", votos: "0 votos", destaque: false }
-      ]
-    },
-    {
-      id: 3,
-      titulo: "Spring Music Festival 2025 – Curitiba",
-      subtitulo: "Curitiba • 0 votos totais",
-      status: "Resultado final",
-      artistas: [] // Nenhum artista inscrito
+  useEffect(() => {
+    const listarCidades = async () => {
+      let cidades = await apiFetchSemToken("/ranking/cidades", {method: "GET"});
+      
+      setCidades(cidades);
     }
-  ];
+    listarCidades();
+    listarEventos();
+  }, []);
+
+  const listarEventos = async () => {
+    const listagemEventos = await apiFetchSemToken("/ranking")
+    setFiltro("todas");
+    setEventos(listagemEventos)
+  }
+
+  const listarEventoEspecifico = async (cidade) => {
+    setFiltro(cidade);
+    const listarCidadeEvento = await apiFetchSemToken(`/ranking/cidade?nome=${cidade}`);
+    setEventos(listarCidadeEvento)
+  }
 
   return (
     <div>
@@ -57,7 +51,7 @@ function Raking() {
           </p>
           <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
             <button 
-              onClick={() => setFiltro("todas")}
+              onClick={() => listarEventos()}
               style={{
                 backgroundColor: filtro === "todas" ? "var(--purple-primary)" : "#f0f0f0",
                 color: filtro === "todas" ? "#fff" : "#333",
@@ -82,18 +76,22 @@ function Raking() {
               }}
             >
               <option>Selecionar cidade</option>
-              <option>São Paulo</option>
-              <option>Rio de Janeiro</option>
-              <option>Curitiba</option>
+              {cidades.map(cidade => (
+                <option key={cidade.idEvento} onClick={() => listarEventoEspecifico(cidade.cidade)}>{cidade.cidade}</option>
+              ))}
             </select>
           </div>
         </div>
 
         {/* Lista de Eventos e Seus Rankings */}
         <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-          {eventosRanking.map((evento) => (
+          {eventos.length === 0 ? (
+            <p style={{ textAlign: "center", color: "#888", fontSize: "0.95rem", padding: "20px 0" }}>
+              Não há eventos cadastrados
+            </p>
+          ) : eventos.map((evento) => (
             <div 
-              key={evento.id}
+              key={evento.idEvento}
               style={{
                 background: "#fff",
                 border: "1px solid #e5e5e5",
@@ -115,10 +113,10 @@ function Raking() {
               >
                 <div>
                   <h3 style={{ fontSize: "1rem", fontWeight: "700", margin: "0 0 4px 0", color: "#111" }}>
-                    {evento.titulo}
+                    {evento.nomeEvento}
                   </h3>
                   <span style={{ fontSize: "0.8rem", color: "#666" }}>
-                    {evento.subtitulo}
+                    {`${evento.cidadeEvento} • ${evento.qtdVotosTotaisEvento} votos totais`}
                   </span>
                 </div>
                 <span 
@@ -142,7 +140,7 @@ function Raking() {
                   <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                     {evento.artistas.map((art, index) => (
                       <div 
-                        key={index}
+                        key={art.id ?? art.nome ?? index}
                         style={{
                           display: "flex",
                           alignItems: "center",
@@ -163,7 +161,7 @@ function Raking() {
                           </span>
                         </div>
                         <span style={{ fontSize: "0.85rem", fontWeight: "600", color: "#555" }}>
-                          {art.votos}
+                          {art.qtdVoto}
                         </span>
                       </div>
                     ))}

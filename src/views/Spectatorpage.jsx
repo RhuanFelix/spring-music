@@ -1,14 +1,17 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../services/api";
+import { jwtDecode } from "jwt-decode";
 
 function SpectatorPage() {
   const navigate = useNavigate();
+  const token = localStorage.getItem("token")
+  const tokenDecodificado = jwtDecode(token)
 
   // Dados do usuário obtidos do localStorage
   const [usuario] = useState({
-    nome: localStorage.getItem("usuarioNome") || "Espectador",
-    email: localStorage.getItem("usuarioEmail") || "espectador@email.com",
+    nome: tokenDecodificado.nome || "Espectador",
+    email: tokenDecodificado.sub || "espectador@email.com",
   });
 
   const [eventos, setEventos] = useState([]);
@@ -25,7 +28,7 @@ function SpectatorPage() {
         // 1. Buscar histórico de votos do usuário logado
         let votosData = [];
         try {
-          votosData = await apiFetch("/voto/meus", { method: "GET" });
+          votosData = await apiFetch("/voto", { method: "GET" });
           if (votosData) setMeusVotos(votosData);
         } catch (e) {
           console.warn("Não foi possível carregar os votos do usuário:", e);
@@ -208,7 +211,7 @@ function SpectatorPage() {
           <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
             {eventos.map((ev) => (
               <div
-                key={ev.uuid || ev.id}
+                key={ev.uuid}
                 style={{
                   backgroundColor: "#ffffff",
                   borderRadius: "16px",
@@ -284,7 +287,7 @@ function SpectatorPage() {
                     </div>
                   ) : (
                     <button
-                      onClick={() => navigate("/")}
+                      onClick={() => navigate("/votar", { state: { evento: ev } })}
                       style={{
                         backgroundColor: "var(--purple-primary, #6b21a8)",
                         color: "#fff",

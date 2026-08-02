@@ -36,9 +36,8 @@ function Login() {
         } else if (userRole.role.includes("ARTISTA")) {
           navigate("/artista");
         } else {
-          navigate("/spectator");
+          navigate("/espectador");
         }
-        console.log(userRole);
         
       }
     } catch (err) {

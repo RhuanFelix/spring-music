@@ -7,6 +7,7 @@ import Ranking from './views/Raking';
 import Artista from './views/Artistapage';
 import Spectatorpage from './views/Spectatorpage';
 import Adminpage from './views/Adminpage';
+import Votarpage from './views/Votarpage';
 
 function App() {
   return (
@@ -31,7 +32,10 @@ function App() {
           <Route path="artista" element={<Artista />} />
 
           {/* Rota do Spectator */}
-          <Route path="spectator" element={<Spectatorpage />} />
+          <Route path="espectador" element={<Spectatorpage />} />
+
+          {/* Página de votação de um evento */}
+          <Route path="votar" element={<Votarpage />} />
 
            {/* Rota do Admin */}
           <Route path="admin" element={<Adminpage />} />

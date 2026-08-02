@@ -1,17 +1,46 @@
-import React, { useState, useEffect } from "react";
-import { apiFetch } from "../services/api";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { jwtDecode } from "jwt-decode";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import { apiFetchSemToken } from "../services/api";
 
 function Main() {
+  const navigate = useNavigate();
   const [eventos, setEventos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
+
+  const abrirVotacao = (evento) => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      toast.info("Faça login primeiro para poder votar.");
+      return;
+    }
+
+    try {
+      const { role } = jwtDecode(token);
+
+      if (role !== "ESPECTADOR") {
+        toast.info("Apenas usuários espectadores podem votar.");
+        return;
+      }
+    } catch {
+      localStorage.removeItem("token");
+      toast.info("Faça login novamente para poder votar.");
+      return;
+    }
+
+    navigate("/votar", { state: { evento } });
+  };
 
   // Buscar eventos abertos assim que a página carregar
   useEffect(() => {
     const carregarEventos = async () => {
       try {
         setCarregando(true);
-        const data = await apiFetch("/evento", { method: "GET" });
+        const data = await apiFetchSemToken("/evento", { method: "GET" });
         if (data) {
           setEventos(data);
         }
@@ -27,6 +56,7 @@ function Main() {
 
   return (
     <main style={{ padding: "40px 20px", backgroundColor: "#f8f7fc", minHeight: "80vh" }}>
+      <ToastContainer />
       <div style={{ maxWidth: "1000px", margin: "0 auto" }}>
         
         {/* Cabeçalho da Seção */}
@@ -108,6 +138,8 @@ function Main() {
               </div>
 
               <button
+                type="button"
+                onClick={() => abrirVotacao(ev)}
                 style={{
                   width: "100%",
                   backgroundColor: "var(--purple-primary, #6b21a8)",
