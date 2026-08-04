@@ -23,6 +23,37 @@ function Votarpage() {
   const [confirmando, setConfirmando] = useState(false);
   const [erro, setErro] = useState("");
 
+  // ==========================================
+  // RECURSO DE ACESSIBILIDADE: SÍNTESE DE VOZ
+  // ==========================================
+  const falarTexto = (texto) => {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel(); // Parar falas anteriores
+      const uttr = new SpeechSynthesisUtterance(texto);
+      uttr.lang = 'pt-BR';
+      uttr.rate = 1.0;
+      window.speechSynthesis.speak(uttr);
+    }
+  };
+
+  const pararAudio = () => {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  const lerInstrucoes = () => {
+    const texto = `Você está na página de votação do evento ${evento?.nome || ''}. Escolha um dos artistas listados abaixo e clique no botão Votar. Uma tela de confirmação aparecerá antes de registrar seu voto.`;
+    falarTexto(texto);
+  };
+
+  // Quando seleciona um artista para votar, fala a confirmação em áudio
+  const selecionarArtistaParaVoto = (artista) => {
+    setArtistaSelecionado(artista);
+    const nome = artista.nomeGrupo || artista.nome;
+    falarTexto(`Atenção: Você selecionou ${nome}. Deseja confirmar seu voto? Esta ação não poderá ser desfeita.`);
+  };
+
   useEffect(() => {
     const carregarDados = async () => {
       const eventoUuid = eventoDaNavegacao?.uuid;
@@ -88,9 +119,14 @@ function Votarpage() {
             : item;
         })
       );
+      
+      const nomeCompletado = artistaSelecionado.nomeGrupo || artistaSelecionado.nome;
+      falarTexto(`Sucesso! Seu voto no artista ${nomeCompletado} foi confirmado com sucesso.`);
+      
       setArtistaSelecionado(null);
     } catch (err) {
       setErro(`Não foi possível confirmar o voto: ${err.message}`);
+      falarTexto("Erro ao confirmar o voto. Tente novamente.");
     } finally {
       setConfirmando(false);
     }
@@ -108,15 +144,37 @@ function Votarpage() {
   return (
     <section style={{ minHeight: "80vh", background: "#f8f7fc" }}>
       <div style={container}>
-        <button
-          type="button"
-          onClick={() => navigate("/")}
-          style={{ border: "none", background: "transparent", color: "var(--purple-primary)", cursor: "pointer", fontWeight: "700", fontSize: "0.95rem", padding: "0 0 22px" }}
-        >
-          ← Voltar aos eventos
-        </button>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", paddingBottom: "22px" }}>
+          <button
+            type="button"
+            onClick={() => { pararAudio(); navigate("/"); }}
+            style={{ border: "none", background: "transparent", color: "var(--purple-primary)", cursor: "pointer", fontWeight: "700", fontSize: "0.95rem" }}
+          >
+            ← Voltar aos eventos
+          </button>
 
-        {erro && <div style={{ background: "#fee2e2", color: "#991b1b", borderRadius: "10px", padding: "12px 16px", marginBottom: "20px" }}>{erro}</div>}
+          {/* BARRA DE FERRAMENTAS DE ACESSIBILIDADE */}
+          <div style={{ display: "flex", gap: "8px" }}>
+            <button
+              type="button"
+              onClick={lerInstrucoes}
+              style={{ background: "#2563eb", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 14px", fontWeight: "600", fontSize: "0.85rem", cursor: "pointer", display: "flex", alignItems: "center", gap: "6px" }}
+              aria-label="Ouvir instruções da página em voz alta"
+            >
+              🔊 Ouvir Instruções
+            </button>
+            <button
+              type="button"
+              onClick={pararAudio}
+              style={{ background: "#4b5563", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 12px", fontWeight: "600", fontSize: "0.85rem", cursor: "pointer" }}
+              title="Parar áudio"
+            >
+              🔇 Parar Áudio
+            </button>
+          </div>
+        </div>
+
+        {erro && <div role="alert" style={{ background: "#fee2e2", color: "#991b1b", borderRadius: "10px", padding: "12px 16px", marginBottom: "20px" }}>{erro}</div>}
 
         {evento && (
           <div style={{ background: "linear-gradient(135deg, var(--purple-primary), var(--purple-dark))", color: "#fff", borderRadius: "18px", padding: "28px", marginBottom: "28px", boxShadow: "0 8px 22px rgba(138,43,226,.2)" }}>
@@ -146,19 +204,36 @@ function Votarpage() {
               const uuidArtista = artista.uuidArtista;
               const votado = artistasVotadosUuids.has(uuidArtista);
               const votos = artista.qtdVoto;
+              const nomeArtista = artista.nomeGrupo || artista.nome;
+              const descArtista = artista.descricaoApresentacao || artista.descricao || "Descrição não informada.";
 
               return (
                 <article key={uuidArtista} style={{ ...card, display: "flex", flexDirection: "column", gap: "14px" }}>
                   <div>
-                    <h3 style={{ margin: "0 0 8px", color: "#222", fontSize: "1.15rem" }}>{artista.nomeGrupo || artista.nome}</h3>
-                    <p style={{ margin: 0, color: "#666", lineHeight: 1.5, minHeight: "48px" }}>{artista.descricaoApresentacao || artista.descricao || "Descrição não informada."}</p>
+                    <h3 style={{ margin: "0 0 8px", color: "#222", fontSize: "1.15rem" }}>{nomeArtista}</h3>
+                    <p style={{ margin: 0, color: "#666", lineHeight: 1.5, minHeight: "48px" }}>{descArtista}</p>
                   </div>
+                  
+                  {/* BOTÃO INDIVIDUAL DE ÁUDIO DO ARTISTA */}
+                  <button
+                    type="button"
+                    onClick={() => falarTexto(`Artista ${nomeArtista}. Descrição: ${descArtista}`)}
+                    style={{ alignSelf: "flex-start", border: "1px solid #d1d5db", background: "#f3f4f6", color: "#374151", borderRadius: "6px", padding: "4px 10px", fontSize: "0.8rem", fontWeight: "600", cursor: "pointer" }}
+                  >
+                    🔊 Ouvir sobre {nomeArtista}
+                  </button>
+
                   <span style={{ color: "#555", fontWeight: "600", fontSize: "0.9rem" }}>🗳️ {votos} {votos === 1 ? "voto" : "votos"}</span>
+                  
                   {votado ? (
                     <span style={{ alignSelf: "flex-start", background: "#d1fae5", color: "#065f46", fontWeight: "700", borderRadius: "999px", padding: "8px 14px", fontSize: "0.85rem" }}>✓ Votado</span>
                   ) : (
-                    <button type="button" onClick={() => setArtistaSelecionado(artista)} style={{ border: "none", borderRadius: "10px", padding: "10px 14px", background: "var(--purple-primary)", color: "#fff", fontSize: "0.9rem", fontWeight: "700", cursor: "pointer" }}>
-                      👍 Votar
+                    <button 
+                      type="button" 
+                      onClick={() => selecionarArtistaParaVoto(artista)} 
+                      style={{ border: "none", borderRadius: "10px", padding: "12px 14px", background: "var(--purple-primary)", color: "#fff", fontSize: "1rem", fontWeight: "700", cursor: "pointer" }}
+                    >
+                      👍 Votar em {nomeArtista}
                     </button>
                   )}
                 </article>
@@ -169,14 +244,32 @@ function Votarpage() {
       </div>
 
       {artistaSelecionado && (
-        <div role="presentation" onMouseDown={() => !confirmando && setArtistaSelecionado(null)} style={{ position: "fixed", inset: 0, zIndex: 10, background: "rgba(17, 24, 39, .52)", display: "grid", placeItems: "center", padding: "20px" }}>
-          <div role="dialog" aria-modal="true" aria-labelledby="titulo-confirmar-voto" onMouseDown={(event) => event.stopPropagation()} style={{ width: "min(100%, 460px)", background: "#fff", borderRadius: "16px", padding: "28px", boxShadow: "0 18px 40px rgba(0,0,0,.25)" }}>
-            <h2 id="titulo-confirmar-voto" style={{ margin: "0 0 14px", color: "#222" }}>Confirmar voto</h2>
-            <p style={{ margin: "0 0 12px", color: "#444" }}>Você está votando em <strong>{artistaSelecionado.nomeGrupo || artistaSelecionado.nome}</strong>.</p>
-            <p style={{ margin: "0 0 24px", color: "#9a3412", lineHeight: 1.45 }}>Atenção: após votar, não será possível retirar o seu voto.</p>
+        <div role="presentation" onMouseDown={() => { if (!confirmando) { pararAudio(); setArtistaSelecionado(null); } }} style={{ position: "fixed", inset: 0, zIndex: 10, background: "rgba(17, 24, 39, .75)", display: "grid", placeItems: "center", padding: "20px" }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="titulo-confirmar-voto" onMouseDown={(event) => event.stopPropagation()} style={{ width: "min(100%, 480px)", background: "#fff", borderRadius: "16px", padding: "28px", boxShadow: "0 18px 40px rgba(0,0,0,.3)", border: "2px solid var(--purple-primary)" }}>
+            <h2 id="titulo-confirmar-voto" style={{ margin: "0 0 14px", color: "#222", fontSize: "1.5rem" }}>⚠️ Confirmar seu voto</h2>
+            <p style={{ margin: "0 0 12px", color: "#111", fontSize: "1.1rem" }}>
+              Você está votando em: <strong style={{ color: "var(--purple-primary)", fontSize: "1.2rem" }}>{artistaSelecionado.nomeGrupo || artistaSelecionado.nome}</strong>.
+            </p>
+            <p style={{ margin: "0 0 24px", color: "#9a3412", lineHeight: 1.45, fontWeight: "600", background: "#ffedd5", padding: "10px", borderRadius: "8px" }}>
+              Atenção: após confirmar, não será possível alterar ou retirar o seu voto.
+            </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap" }}>
-              <button type="button" onClick={() => setArtistaSelecionado(null)} disabled={confirmando} style={{ padding: "10px 16px", borderRadius: "9px", border: "1px solid #d1d5db", background: "#fff", color: "#374151", fontWeight: "700", cursor: "pointer" }}>Cancelar</button>
-              <button type="button" onClick={confirmarVoto} disabled={confirmando} style={{ padding: "10px 16px", borderRadius: "9px", border: "none", background: "var(--purple-primary)", color: "#fff", fontWeight: "700", cursor: "pointer" }}>{confirmando ? "Confirmando..." : "Confirmar voto"}</button>
+              <button 
+                type="button" 
+                onClick={() => { pararAudio(); setArtistaSelecionado(null); }} 
+                disabled={confirmando} 
+                style={{ padding: "12px 18px", borderRadius: "9px", border: "1px solid #d1d5db", background: "#fff", color: "#374151", fontWeight: "700", cursor: "pointer" }}
+              >
+                Cancelar
+              </button>
+              <button 
+                type="button" 
+                onClick={confirmarVoto} 
+                disabled={confirmando} 
+                style={{ padding: "12px 20px", borderRadius: "9px", border: "none", background: "var(--purple-primary)", color: "#fff", fontWeight: "700", fontSize: "1rem", cursor: "pointer" }}
+              >
+                {confirmando ? "Confirmando..." : "Sim, confirmar voto"}
+              </button>
             </div>
           </div>
         </div>
