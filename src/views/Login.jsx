@@ -254,47 +254,6 @@ function Login() {
             Cadastre-se
           </Link>
         </div>
-
-        {/* Box de Contas de Demonstração Interativas */}
-        <div
-          style={{
-            marginTop: "24px",
-            backgroundColor: "#f1f0f7",
-            borderRadius: "10px",
-            padding: "14px 16px",
-            textAlign: "left",
-            fontSize: "0.78rem",
-            color: "#555",
-            lineHeight: "1.6",
-          }}
-        >
-          <div style={{ fontWeight: "700", color: "#444", marginBottom: "6px" }}>
-            Contas de demonstração (clique para preencher):
-          </div>
-          <div
-            onClick={() => preencherConta("admin@springmusic.com", "admin123")}
-            style={{ cursor: "pointer", textDecoration: "underline" }}
-          >
-            <strong>Admin:</strong> admin@springmusic.com / admin123
-          </div>
-          <div
-            onClick={() => preencherConta("ana@email.com", "12345678")}
-            style={{ cursor: "pointer", textDecoration: "underline" }}
-          >
-            <strong>Usuário:</strong> ana@email.com / 12345678
-          </div>
-          <div
-            onClick={() => preencherConta("carlos@email.com", "12345678")}
-            style={{
-              cursor: "pointer",
-              textDecoration: "underline",
-              color: "var(--purple-primary)",
-              fontWeight: "bold",
-            }}
-          >
-            <strong>Artista:</strong> carlos@email.com / 12345678
-          </div>
-        </div>
       </div>
     </div>
   );
