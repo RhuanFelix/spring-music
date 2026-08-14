@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiFetch } from "../services/api";
 
+const NOME_VOZ_PREFERIDA = "Google português do Brasil";
+
 const formatarData = (data) => {
   if (!data) return "Data não informada";
 
@@ -22,16 +24,27 @@ function Votarpage() {
   const [carregando, setCarregando] = useState(true);
   const [confirmando, setConfirmando] = useState(false);
   const [erro, setErro] = useState("");
+  const [narracaoAtivada, setNarracaoAtivada] = useState(false);
 
-  // ==========================================
-  // RECURSO DE ACESSIBILIDADE: SÍNTESE DE VOZ
-  // ==========================================
+
   const falarTexto = (texto) => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel(); // Parar falas anteriores
+    if (narracaoAtivada && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
       const uttr = new SpeechSynthesisUtterance(texto);
       uttr.lang = 'pt-BR';
       uttr.rate = 1.0;
+      uttr.pitch = 1;
+
+      const vozesEmPortugues = window.speechSynthesis
+        .getVoices()
+        .filter((voz) => voz.lang.toLowerCase().startsWith('pt-br'));
+      const vozPreferida = vozesEmPortugues.find((voz) =>
+        NOME_VOZ_PREFERIDA && voz.name.toLowerCase() === NOME_VOZ_PREFERIDA.toLowerCase()
+      ) || vozesEmPortugues.find((voz) =>
+        /natural|google portugu[eê]s|microsoft francisca|microsoft antonio|luciana/i.test(voz.name)
+      ) || vozesEmPortugues[0];
+
+      if (vozPreferida) uttr.voice = vozPreferida;
       window.speechSynthesis.speak(uttr);
     }
   };
@@ -47,7 +60,16 @@ function Votarpage() {
     falarTexto(texto);
   };
 
-  // Quando seleciona um artista para votar, fala a confirmação em áudio
+  const alternarNarracao = () => {
+    if (narracaoAtivada) {
+      pararAudio();
+      setNarracaoAtivada(false);
+      return;
+    }
+
+    setNarracaoAtivada(true);
+  };
+
   const selecionarArtistaParaVoto = (artista) => {
     setArtistaSelecionado(artista);
     const nome = artista.nomeGrupo || artista.nome;
@@ -92,6 +114,8 @@ function Votarpage() {
 
     carregarDados();
   }, [eventoDaNavegacao]);
+
+  useEffect(() => () => pararAudio(), []);
 
   const confirmarVoto = async () => {
     if (!artistaSelecionado) return;
@@ -157,16 +181,27 @@ function Votarpage() {
           <div style={{ display: "flex", gap: "8px" }}>
             <button
               type="button"
+              onClick={alternarNarracao}
+              aria-pressed={narracaoAtivada}
+              style={{ background: narracaoAtivada ? "#15803d" : "#2563eb", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 14px", fontWeight: "600", fontSize: "0.85rem", cursor: "pointer", display: "flex", alignItems: "center", gap: "6px" }}
+              aria-label={narracaoAtivada ? "Desativar narração por voz" : "Ativar narração por voz"}
+            >
+              {narracaoAtivada ? "🔊 Narração ativada" : "🔇 Ativar narração"}
+            </button>
+            <button
+              type="button"
               onClick={lerInstrucoes}
-              style={{ background: "#2563eb", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 14px", fontWeight: "600", fontSize: "0.85rem", cursor: "pointer", display: "flex", alignItems: "center", gap: "6px" }}
+              disabled={!narracaoAtivada}
+              style={{ background: "#2563eb", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 14px", fontWeight: "600", fontSize: "0.85rem", cursor: narracaoAtivada ? "pointer" : "not-allowed", opacity: narracaoAtivada ? 1 : 0.55, display: "flex", alignItems: "center", gap: "6px" }}
               aria-label="Ouvir instruções da página em voz alta"
             >
-              🔊 Ouvir Instruções
+              🔊 Ouvir instruções
             </button>
             <button
               type="button"
               onClick={pararAudio}
-              style={{ background: "#4b5563", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 12px", fontWeight: "600", fontSize: "0.85rem", cursor: "pointer" }}
+              disabled={!narracaoAtivada}
+              style={{ background: "#4b5563", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 12px", fontWeight: "600", fontSize: "0.85rem", cursor: narracaoAtivada ? "pointer" : "not-allowed", opacity: narracaoAtivada ? 1 : 0.55 }}
               title="Parar áudio"
             >
               🔇 Parar Áudio
@@ -218,7 +253,8 @@ function Votarpage() {
                   <button
                     type="button"
                     onClick={() => falarTexto(`Artista ${nomeArtista}. Descrição: ${descArtista}`)}
-                    style={{ alignSelf: "flex-start", border: "1px solid #d1d5db", background: "#f3f4f6", color: "#374151", borderRadius: "6px", padding: "4px 10px", fontSize: "0.8rem", fontWeight: "600", cursor: "pointer" }}
+                    disabled={!narracaoAtivada}
+                    style={{ alignSelf: "flex-start", border: "1px solid #d1d5db", background: "#f3f4f6", color: "#374151", borderRadius: "6px", padding: "4px 10px", fontSize: "0.8rem", fontWeight: "600", cursor: narracaoAtivada ? "pointer" : "not-allowed", opacity: narracaoAtivada ? 1 : 0.55 }}
                   >
                     🔊 Ouvir sobre {nomeArtista}
                   </button>
